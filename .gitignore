@@ -1,0 +1,52 @@
+# ============================================================
+#  GPU架构与矩阵乘法硬件加速器 · 教学项目 .gitignore
+# ============================================================
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.python-version
+
+# ---- 实验与基准输出（运行产物，不入库）----
+*.vcd
+*.fst
+*.gtkw
+sim
+sim.exe
+sim.vvp
+a.out
+*.o
+*.exe
+
+# ---- 动画/图像/数据产物（脚本会重新生成）----
+*.gif
+*.mp4
+# 注意：figures/ 下手工绘制的图应入库，脚本生成的图不入库
+figures/generated/
+benchmarks/results/
+*.npz
+*.npy
+
+# ---- Nsight / 性能分析报告 ----
+*.qdrep
+*.qdstrm
+*.ncu-rep
+*.nsys-rep
+
+# ---- 编辑器 / 系统 ----
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- 临时与日志 ----
+*.log
+*.tmp
+.cache/
