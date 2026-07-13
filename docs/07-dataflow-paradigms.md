@@ -149,7 +149,7 @@ PE[k][j] 持有 B[k][j]:
 ## 推荐阅读
 
 - Chen, Emer, Sze, *Eyeriss: A Spatial Architecture for Energy-Efficient Dataflow for CNN*（2016）—— RS 数据流开山之作。
-- Sze, Chen, Yang, Emer, *Efficient Processing of Deep Neural Networks: A Guide and Survey*（2017）—— **必读综述**，系统对比各种数据流。
+- Sze, Chen, Yang, Emer, *Efficient Processing of Deep Neural Networks: A Tutorial and Survey*（2017）—— **必读综述**，系统对比各种数据流。
 - Jouppi et al., *In-Datacenter Performance Analysis of a TPU*（2017）—— OS 脉动阵列的工程实现。
 
 ## 思考题

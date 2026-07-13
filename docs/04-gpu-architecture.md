@@ -171,7 +171,7 @@ L2 cache      ~200 cycle    全局共享
 
 ```bash
 # 编译运行（本机 RTX 5070 + CUDA 13.1）
-nvcc -o device_query code/cuda/device_query.cu
+nvcc -Xcompiler "/utf-8" -o device_query code/cuda/device_query.cu
 ./device_query
 ```
 

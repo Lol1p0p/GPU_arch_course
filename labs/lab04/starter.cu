@@ -1,21 +1,19 @@
 /*
- * Lab04 起手代码: 向量归约的三种写法 —— CUDA
+ * Lab04 起手代码: 向量归约的两种写法 —— CUDA
  * 对应章节: Ch05
- * 目标: 实现数组求和归约的三个 CUDA 版本, 对比正确性与性能:
- *   (a) reduce_global  — 仅用全局内存 + __syncthreads 树形归约 (多步写回全局)
- *   (b) reduce_shared  — block 内用 shared memory 树形归约
- *   (c) reduce_warp    — 最后 32 个用 __shfl_down_sync (寄存器域)
- * 三版结果都应与 CPU 参考一致 (相对误差 < 1e-4)。
+ * 目标: 实现数组求和归约的两个 CUDA 版本, 对比正确性与性能:
+ *   (a) reduce_shared — block 内用 shared memory 完整树形归约 (基线)
+ *   (b) reduce_warp   — 最后 32 个用 __shfl_down_sync 在寄存器域收尾 (最快)
+ * 两版结果都应与 CPU 参考一致 (相对误差 < 1e-4)。
  *
  * 说明:
- *   - 每个 kernel 一个 block 归约 N 个元素到一个部分和。
- *     为简化, 这里让所有元素由一个 block 归约 (N <= 1024*若干)。
- *     真实场景会多 block, 再用第二个 kernel 归约部分和。
+ *   - 真正的"全局内存归约"需要多次 kernel launch 逐级归约, 单 kernel 内
+ *     block 间无法同步, 线程间数据交换离不开 shared memory, 故不再单独列出。
  *   - 下方 TODO 处填代码, 不要改 main() 里的测试框架。
  *   - 可参考 code/cuda/02-reduction.cu (含 shared + warp 合并版)。
  *
  * 编译运行 (本机 RTX 5070, sm_120):
- *     nvcc -arch=sm_120 -o reduce starter.cu
+ *     nvcc -Xcompiler=-utf-8 -arch=sm_120 -o reduce starter.cu
  *     reduce
  */
 
@@ -29,33 +27,33 @@
 const int BLOCK = 256;   // 每 block 线程数 (warp=32 的倍数)
 
 // ===========================================================================
-// TODO 1: 全局内存归约 (最朴素)
+// TODO 1: 共享内存归约 (基线)
 // ===========================================================================
-// 一个 block 归约 BLOCK 个元素。每步 stride 减半, 把部分和写回全局数组,
-// 下一步再读。全程用 __syncthreads 屏障, 无 shared memory。
-// 提示: 用全局数组 d_partial 做原地树形归约, s = blockDim.x/2; s>0; s>>=1。
-//       每步 if (tid < s) d_partial[blockIdx.x*blockDim.x + tid] +=
-//                                   d_partial[... + tid + s];
-__global__ void reduce_global(const float* A, float* blockSums, int N) {
-    // TODO: 实现
-    // (提示: 先把本线程负责的元素拷到 d_partial[tid], 再树形归约)
-}
-
-// ===========================================================================
-// TODO 2: 共享内存归约
-// ===========================================================================
-// block 内用 __shared__ 数组, 树形归约到 1 个元素, 写到 blockSums[blockIdx.x]。
-// 每步 __syncthreads()。注意循环条件 s > 32 (把 warp 阶段留给 TODO 3 用 shfl)。
+// block 内用 __shared__ 数组做完整的树形归约, 归约到 1 个元素后写到
+// blockSums[blockIdx.x]。每步 __syncthreads(), 从 s = BLOCK/2 做到 s = 1。
+//
+// 步骤提示:
+//   1. tid=threadIdx.x, 全局索引 i = blockIdx.x*blockDim.x + tid
+//   2. 从 A[i] 加载到 sdata[tid] (越界填 0), __syncthreads()
+//   3. for (s = blockDim.x/2; s > 0; s >>= 1) { ... __syncthreads() }
+//   4. tid==0 时把 sdata[0] 写入 blockSums[blockIdx.x]
 __global__ void reduce_shared(const float* A, float* blockSums, int N) {
     // TODO: 实现
 }
 
 // ===========================================================================
-// TODO 3: warp shuffle 归约 (最快)
+// TODO 2: warp shuffle 归约 (最快)
 // ===========================================================================
-// 与 TODO 2 类似, 但归约到最后一个 warp (32 个) 时, 改用
-// __shfl_down_sync(0xffffffff, v, offset) 在寄存器域归约, 无需屏障也无需 shared mem。
-// 提示: for (int off = 16; off > 0; off >>= 1) v += __shfl_down_sync(0xffffffff, v, off);
+// 前期与 TODO 1 相同, 但树形归约只做到 s > 32 (即剩 64 个部分和在 sdata[0..63])。
+// 之后利用 warp 内线程天然同步的特性, 分两步收尾:
+//
+//   Step A (64 -> 32): tid<32 的线程做 v = sdata[tid] + sdata[tid+32]
+//                      此时 32 个线程各持一个 v, 覆盖全部 64 个部分和
+//   Step B (32 -> 1):  warp shuffle 在寄存器域归约, 无需 __syncthreads
+//                      for (off = 16; off > 0; off >>= 1)
+//                          v += __shfl_down_sync(0xffffffff, v, off);
+//
+// 提示: 只有 tid<32 的线程参与 Step A 和 B; tid==0 最后写入 blockSums。
 __global__ void reduce_warp(const float* A, float* blockSums, int N) {
     // TODO: 实现
 }
@@ -64,7 +62,7 @@ __global__ void reduce_warp(const float* A, float* blockSums, int N) {
 // 测试框架 (无需修改)
 // ===========================================================================
 
-// 跑一个 kernel, 计时 + 把部分和拉回主机求总, 返回 GFLOPS-friendly 的耗时(ms)。
+// 跑一个 kernel, 计时 + 把部分和拉回主机求总, 返回耗时(ms)。
 typedef void (*KernelT)(const float*, float*, int);
 
 float run_kernel(KernelT kernel, const float* d_A, float* d_blockSums,
@@ -106,26 +104,25 @@ int main() {
     CUDA_CHECK(cudaMalloc(&d_bs, ((N / BLOCK) + 1) * sizeof(float)));
     CUDA_CHECK(cudaMemcpy(d_A, h_A, bytes, cudaMemcpyHostToDevice));
 
-    printf("Lab04 自测  reduction N=%d  threads/block=%d\n\n", N, BLOCK);
+    printf("Lab04  reduction N=%d  threads/block=%d\n\n", N, BLOCK);
     printf("CPU sum   = %.4f\n\n", cpu_sum);
 
     struct { const char* name; KernelT fn; } kernels[] = {
-        {"reduce_global", reduce_global},
         {"reduce_shared", reduce_shared},
         {"reduce_warp  ", reduce_warp  },
     };
 
-    for (int k = 0; k < 3; ++k) {
+    for (int k = 0; k < 2; ++k) {
         double sum;
         float ms = run_kernel(kernels[k].fn, d_A, d_bs, N, &sum);
         double rel = fabs(sum - cpu_sum) / fabs(cpu_sum);
         printf("%s  time=%6.3f ms   sum=%.4f   rel_err=%.2e   %s\n",
                kernels[k].name, ms, sum, rel,
-               rel < 1e-4 ? "PASS ✅" : "FAIL ❌");
+               rel < 1e-4 ? "[PASS]" : "[FAIL]");
     }
 
-    printf("\n💡 预期: warp <= shared <= global (耗时不升序则检查同步/分支)。\n");
-    printf("   评分: 三版结果与 CPU 一致 (rel_err<1e-4) + warp 最快。\n");
+    printf("\nExpect: warp <= shared (warp uses shfl in register domain, no barrier).\n");
+    printf("  If shared is faster than warp, check __shfl_down_sync usage.\n");
 
     cudaFree(d_A); cudaFree(d_bs); free(h_A);
     return 0;

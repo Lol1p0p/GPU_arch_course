@@ -5,7 +5,7 @@
  * C[i] = A[i] + B[i], 每个线程算一个元素。
  *
  * 编译运行 (本机 RTX 5070 + CUDA 13.1):
- *     nvcc -o vecadd 01-vector-add.cu
+ *     nvcc -arch=sm_120 -o vecadd 01-vector-add.cu
  *     vecadd
  *
  * 无 GPU: 当阅读材料。

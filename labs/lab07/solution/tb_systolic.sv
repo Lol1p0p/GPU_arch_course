@@ -82,10 +82,11 @@ module tb_systolic;
             b_in[i] = 0;
         end
 
-        // 5. 复位
-        #2 rst = 0;
-        clear = 1;        // 先清 acc
-        @(posedge clk); #1;
+        // 5. 复位: 先让 rst=1 覆盖一个 posedge, 再释放 + clear
+        @(posedge clk); #1;     // 这个沿 rst=1, 所有 PE 寄存器清零
+        rst = 0;
+        clear = 1;
+        @(posedge clk); #1;     // 这个沿 clear=1, 清空 acc
         clear = 0;
 
         // 6. 逐拍注入, 跑 T 拍

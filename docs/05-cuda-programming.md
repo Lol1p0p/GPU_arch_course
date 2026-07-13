@@ -195,10 +195,12 @@ float gflops = 2.0 * M * N * K / (ms * 1e6);
 
 编译运行（本机）：
 ```bash
-nvcc -o vecadd 01-vector-add.cu && vecadd
-nvcc -o reduce 02-reduction.cu && reduce
-nvcc -o naive_gemm 03-naive-gemm.cu && naive_gemm
+nvcc -arch=sm_120 -Xcompiler "/utf-8" -o vecadd ./code/cuda/01-vector-add.cu && ./vecadd.exe
+nvcc -arch=sm_120 -Xcompiler "/utf-8" -o reduce ./code/cuda/02-reduction.cu && ./reduce.exe
+nvcc -arch=sm_120 -Xcompiler "/utf-8" -o naive_gemm ./code/cuda/03-naive-gemm.cu && ./naive_gemm.exe
 ```
+
+> `-Xcompiler "/utf-8"`：源文件存为 UTF-8（无 BOM），需显式告诉 MSVC 按 UTF-8 解析源码与字符串字面量，否则会触发 C4819 警告且中文输出乱码。Windows 程序内还需 `SetConsoleOutputCP(CP_UTF8)` 让 `printf` 输出 UTF-8 字节流匹配 PowerShell 默认编码。
 
 > 无 GPU 时：把 `.cu` 当阅读材料，注释即讲义。
 

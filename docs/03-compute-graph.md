@@ -178,7 +178,7 @@ CSE:   a = X@W ;  b = a     （只算一次）
 | 层 | 文件 | 说明 |
 |----|------|------|
 | 🐍 Python 软件层 | `code/software/graph_fusion_demo.py` | 手写极简图执行器 + 融合 pass，量化访存节省 |
-| ⚡ CUDA | `code/cuda/fusion_example.cu`（Ch03 阶段填充） | 融合 vs 未融合 kernel 对比 |
+| ⚡ CUDA | `code/cuda/fusion_example.cu` | 融合 vs 未融合 kernel 对比，含访存分析 |
 
 ## 推荐阅读
 

@@ -2,7 +2,7 @@
  * device_query.cu — 查询 GPU 设备属性（Ch04 配套）
  *
  * 编译运行（本机 RTX 5070 + CUDA 13.1）:
- *     nvcc -o device_query device_query.cu
+ *     nvcc -arch=sm_120 -o device_query device_query.cu
  *     device_query
  *
  * 无 GPU 时: 当阅读材料, 理解每个属性的含义即可。
@@ -11,12 +11,15 @@
 
 #include <cstdio>
 #include <cuda_runtime.h>
+#ifdef _WIN32
+#include <windows.h>   /* SetConsoleOutputCP */
+#endif
 
 int main() {
-    /* 抑制 MSVC C4819 警告（GBK 代码页下 CUDA 头含非 ASCII 字符），无害 */
-#if defined(_MSC_VER)
-    setvbuf(stdout, nullptr, _IOFBF, 4096);
+#ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);   /* 让 printf 输出 UTF-8, 匹配 PowerShell 默认编码 */
 #endif
+
     int dev_count = 0;
     cudaGetDeviceCount(&dev_count);
     if (dev_count == 0) {

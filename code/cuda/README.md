@@ -14,6 +14,8 @@
 | `03-naive-gemm.cu` | Ch05/06 | naive GEMM（每线程一元素，memory bound） |
 | `04-tiled-gemm.cu` | Ch06 | shared memory 分块 GEMM（3.6× vs naive） |
 | `05-tensor-core-gemm.cu` | Ch06 | wmma Tensor Core GEMM（FP16, ~13.6 TFLOPS） |
+| `07-tensor-core-int8.cu` | Ch13 | INT8 Tensor Core GEMM，对照 05 精度演进 |
+| `fusion_example.cu` | Ch03 | 算子融合：未融合（三 kernel）vs 融合（单 kernel）|
 
 ## 设计原则
 
@@ -34,7 +36,7 @@
 - `07-tensor-core-int8.cu` — wmma INT8 Tensor Core，对照 05 看精度演进（Ch13，Turing 风格）
 - `fusion_example.cu` — 算子融合对比（Ch03）
 
-## 快速开始（填充后）
+## 快速开始
 
 ```bash
 # 有 nvcc 时

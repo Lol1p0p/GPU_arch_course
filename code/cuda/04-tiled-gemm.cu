@@ -12,7 +12,7 @@
  *   block 线程数 = (BM/TM) × (BN/TN)
  *
  * 编译运行 (本机 RTX 5070):
- *     nvcc -o tiled_gemm 04-tiled-gemm.cu
+ *     nvcc -arch=sm_120 -o tiled_gemm 04-tiled-gemm.cu
  *     tiled_gemm
  *
  * 教学重点: 对比 03-naive-gemm.cu 的性能, 看分块带来多少提升。
@@ -22,6 +22,9 @@
 #include <cstdlib>
 #include <cmath>
 #include <cuda_runtime.h>
+#ifdef _WIN32
+#include <windows.h>   /* SetConsoleOutputCP */
+#endif
 
 #define CUDA_CHECK(call) do { cudaError_t e=(call); if(e!=cudaSuccess){ \
     fprintf(stderr,"CUDA err %d: %s\n",__LINE__,cudaGetErrorString(e)); exit(1);} } while(0)
@@ -102,6 +105,10 @@ __global__ void tiled_gemm(const float* A, const float* B, float* C,
 }
 
 int main() {
+#ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);   /* 让 printf 输出 UTF-8, 匹配 PowerShell 默认编码 */
+#endif
+
     const int M = 1024, N = 1024, K = 1024;
     const size_t bytesA = (size_t)M * K * sizeof(float);
     const size_t bytesB = (size_t)K * N * sizeof(float);

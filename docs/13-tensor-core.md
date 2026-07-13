@@ -244,8 +244,8 @@ warp 持有的 fragment (以 16×16 FP16 为例):
 
 ```bash
 # 对照运行: 同样 1024³, INT8 应比 FP16 更快(位宽减半)
-nvcc -arch=sm_120 -o tc_gemm  05-tensor-core-gemm.cu && tc_gemm
-nvcc -arch=sm_120 -o tc_int8  07-tensor-core-int8.cu && tc_int8   # sm_120 = RTX 5070 (Blackwell)
+nvcc -arch=sm_120 -Xcompiler "/utf-8" -o tc_gemm  05-tensor-core-gemm.cu && tc_gemm
+nvcc -arch=sm_120 -Xcompiler "/utf-8" -o tc_int8  07-tensor-core-int8.cu && tc_int8   # sm_120 = RTX 5070 (Blackwell)
 ```
 
 > 没有 Tensor Core 的卡（compute capability < 7.0）跑不了——把它当阅读材料，对照 §3–§5 的精度/指令演进理解即可。

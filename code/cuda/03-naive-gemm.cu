@@ -5,7 +5,7 @@
  * 这是 GPU 上 GEMM 的"第 0 级", 揭示全局内存带宽瓶颈, 为 Ch06 分块优化铺垫。
  *
  * 编译运行 (本机 RTX 5070):
- *     nvcc -o naive_gemm 03-naive-gemm.cu
+ *     nvcc -arch=sm_120 -o naive_gemm 03-naive-gemm.cu
  *     naive_gemm
  *
  * 教学重点: naive 版每线程独立读 A 的整行 + B 的整列, 相邻线程重复搬运,
@@ -16,6 +16,9 @@
 #include <cstdlib>
 #include <cmath>
 #include <cuda_runtime.h>
+#ifdef _WIN32
+#include <windows.h>   /* SetConsoleOutputCP */
+#endif
 
 #define CUDA_CHECK(call) do { cudaError_t e=(call); if(e!=cudaSuccess){ \
     fprintf(stderr,"CUDA err %d: %s\n",__LINE__,cudaGetErrorString(e)); exit(1);} } while(0)
@@ -38,6 +41,10 @@ __global__ void naive_gemm(const float* A, const float* B, float* C,
 }
 
 int main() {
+#ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);   /* 让 printf 输出 UTF-8, 匹配 PowerShell 默认编码 */
+#endif
+
     const int M = 1024, N = 1024, K = 1024;
     const size_t bytesA = (size_t)M * K * sizeof(float);
     const size_t bytesB = (size_t)K * N * sizeof(float);

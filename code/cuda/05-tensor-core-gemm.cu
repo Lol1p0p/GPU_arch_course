@@ -20,6 +20,9 @@
 #include <cuda_fp16.h>
 #include <mma.h>
 #include <cuda_runtime.h>
+#ifdef _WIN32
+#include <windows.h>   /* SetConsoleOutputCP */
+#endif
 
 #define CUDA_CHECK(call) do { cudaError_t e=(call); if(e!=cudaSuccess){ \
     fprintf(stderr,"CUDA err %d: %s\n",__LINE__,cudaGetErrorString(e)); exit(1);} } while(0)
@@ -68,6 +71,10 @@ __global__ void tensor_core_gemm(const __half* A, const __half* B, float* C,
 }
 
 int main() {
+#ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);   /* 让 printf 输出 UTF-8, 匹配 PowerShell 默认编码 */
+#endif
+
     /* 尺寸取 16 的倍数, 满足 Tensor Core 对齐要求 */
     const int M = 1024, N = 1024, K = 1024;
     const size_t bytesA = (size_t)M * K * sizeof(__half);

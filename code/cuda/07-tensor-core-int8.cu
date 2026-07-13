@@ -28,6 +28,9 @@
 #include <cstdint>
 #include <cuda_runtime.h>
 #include <mma.h>
+#ifdef _WIN32
+#include <windows.h>   /* SetConsoleOutputCP */
+#endif
 
 #define CUDA_CHECK(call) do { cudaError_t e=(call); if(e!=cudaSuccess){ \
     fprintf(stderr,"CUDA err %d: %s\n",__LINE__,cudaGetErrorString(e)); exit(1);} } while(0)
@@ -76,6 +79,10 @@ __global__ void tensor_core_gemm_int8(const int8_t* A, const int8_t* B, int32_t*
 }
 
 int main() {
+#ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);   /* 让 printf 输出 UTF-8, 匹配 PowerShell 默认编码 */
+#endif
+
     const int M = 1024, N = 1024, K = 1024;
 
     /* 1. host 端生成 FP32 数据 */

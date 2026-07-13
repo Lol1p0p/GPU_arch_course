@@ -7,7 +7,7 @@
  *   (c) warp shuffle 归约  最后 32 个用 __shfl_down_sync, 寄存器域, 最快
  *
  * 编译运行 (本机 RTX 5070):
- *     nvcc -o reduce 02-reduction.cu
+ *     nvcc -arch=sm_120 -o reduce 02-reduction.cu
  *     reduce
  *
  * 教学重点: 对比三种实现的耗时, 理解 shared memory 与 __shfl 的价值。
@@ -16,6 +16,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cuda_runtime.h>
+#ifdef _WIN32
+#include <windows.h>   /* SetConsoleOutputCP */
+#endif
 
 #define CUDA_CHECK(call) do { cudaError_t e=(call); if(e!=cudaSuccess){ \
     fprintf(stderr,"CUDA err %d: %s\n",__LINE__,cudaGetErrorString(e)); exit(1);} } while(0)
@@ -53,6 +56,10 @@ __global__ void reduce_shared(const float* A, float* blockSums, int N) {
 
 /* ============ 主机端 ============ */
 int main() {
+#ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);   /* 让 printf 输出 UTF-8, 匹配 PowerShell 默认编码 */
+#endif
+
     const int N = 1 << 22;                 /* 4M 元素 */
     const size_t bytes = N * sizeof(float);
     float *h_A = (float*)malloc(bytes);

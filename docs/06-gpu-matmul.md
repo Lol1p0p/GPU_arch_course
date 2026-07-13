@@ -196,8 +196,8 @@ FP16+Tensor Core 的峰值算力远高于 FP32 CUDA 核心（本机 RTX 5070 约
 | ⚡ CUDA | `code/cuda/05-tensor-core-gemm.cu` | wmma Tensor Core GEMM (FP16) |
 
 ```bash
-nvcc -o tiled_gemm 04-tiled-gemm.cu && tiled_gemm
-nvcc -o tc_gemm 05-tensor-core-gemm.cu -arch=sm_120 && tc_gemm   # sm_120 = RTX 5070
+nvcc -arch=sm_120 -Xcompiler "/utf-8" -o tiled_gemm 04-tiled-gemm.cu && tiled_gemm
+nvcc -arch=sm_120 -Xcompiler "/utf-8" -o tc_gemm 05-tensor-core-gemm.cu && tc_gemm   # sm_120 = RTX 5070
 ```
 
 ## 推荐阅读
